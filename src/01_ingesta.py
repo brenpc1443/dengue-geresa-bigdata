@@ -3,11 +3,12 @@
 Copia cada fuente sin modificarla a
     raw/<fuente>/fecha_obtencion=AAAA-MM-DD/<archivo>
 y deja un manifiesto con el tamaño y el hash SHA-256 de cada archivo, que es lo
-que se cita en la ficha de procedencia (sección 3.1). Si DATALAKE_URI apunta a
+que se cita en la ficha de procedencia (sección 3.1). FECHA_OBTENCION (opcional) reemplaza la fecha fija de cada fuente. Si DATALAKE_URI apunta a
 HDFS, la copia se hace con `hdfs dfs -put`; si apunta a S3 (s3:// o s3a://), con boto3
 (credenciales de AWS CLI o variables de entorno; AWS_ENDPOINT_URL permite apuntar a un AWS simulado).
 """
 import hashlib
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -66,6 +67,7 @@ def main():
     reloj = Cronometro()
     manifiesto = {"datalake": DATALAKE_URI, "archivos": []}
     for fuente, (patron, fecha) in FUENTES_RAW.items():
+        fecha = os.environ.get("FECHA_OBTENCION", fecha)   # el flujo de AWS fija la fecha real de la descarga
         archivos = sorted(FUENTES.glob(patron))
         total = 0
         for a in archivos:
