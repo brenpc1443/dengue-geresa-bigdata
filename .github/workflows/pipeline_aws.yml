@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       etapas:
-        description: "Etapas que corren en EMR (2 a 9, separadas por espacio)"
+        description: "Etapas que corren en EMR (2 a 10, separadas por espacio)"
         type: string
-        default: "2 3 4 5 6 7 8 9"
+        default: "2 3 4 5 6 7 8 9 10"
       n_core:
         description: "Nodos core (1 = prueba de humo, 2 = corrida, 4 = escalabilidad x100)"
         type: choice

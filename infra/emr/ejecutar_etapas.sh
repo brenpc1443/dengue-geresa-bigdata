@@ -3,7 +3,7 @@
 # Los JSON, figuras y logs de cada etapa quedan en s3://<bucket>/resultados/<corrida>/.
 #
 # Uso:  ejecutar_etapas.sh <cluster-id> <bucket> "<etapas>" [corrida]
-#       ejecutar_etapas.sh j-ABC123 dengue-geresa-123456789012-datalake "2 3 4 5 6 7 8 9" 20261205T1200
+#       ejecutar_etapas.sh j-ABC123 dengue-geresa-123456789012-datalake "2 3 4 5 6 7 8 9 10" 20261205T1200
 # Variables: SPARK_DRIVER_MEMORY (por defecto 6g), AWS_REGION.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ APP=/home/hadoop/app
 declare -A SCRIPT=(
   [2]="02_limpieza_dengue.py" [3]="03_limpieza_clima.py" [4]="04_extraccion_rumores.py"
   [5]="05_integracion.py" [6]="06_optimizacion.py" [7]="07_escalabilidad.py 1 10 50 100"
-  [8]="08_eda.py" [9]="09_modelo_base.py"
+  [8]="08_eda.py" [9]="09_modelo_base.py" [10]="10_modelo_definitivo.py"
 )
 
 for n in $ETAPAS; do

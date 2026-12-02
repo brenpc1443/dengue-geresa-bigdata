@@ -1,0 +1,914 @@
+{
+  "diseno": {
+    "particion": "entrenamiento 2000-2014, prueba 2015-2024",
+    "pliegues_validacion_cruzada": [
+      {
+        "validacion": "2003-2005",
+        "filas_entrenamiento": 149,
+        "filas_validacion": 157,
+        "positivos_entrenamiento": 34,
+        "positivos_validacion": 19
+      },
+      {
+        "validacion": "2006-2008",
+        "filas_entrenamiento": 306,
+        "filas_validacion": 157,
+        "positivos_entrenamiento": 53,
+        "positivos_validacion": 13
+      },
+      {
+        "validacion": "2009-2011",
+        "filas_entrenamiento": 463,
+        "filas_validacion": 156,
+        "positivos_entrenamiento": 66,
+        "positivos_validacion": 19
+      },
+      {
+        "validacion": "2012-2014",
+        "filas_entrenamiento": 619,
+        "filas_validacion": 157,
+        "positivos_entrenamiento": 85,
+        "positivos_validacion": 0
+      }
+    ],
+    "separacion_entre_entrenamiento_y_validacion_semanas": 4,
+    "criterio_de_seleccion": "AUC-PR medio en validación cruzada",
+    "regla_del_umbral": "mayor precisión con sensibilidad >= 0.9 en las predicciones fuera de muestra",
+    "rejillas": {
+      "regresion_logistica": [
+        {
+          "regParam": 0.001,
+          "elasticNetParam": 0.0
+        },
+        {
+          "regParam": 0.001,
+          "elasticNetParam": 0.5
+        },
+        {
+          "regParam": 0.01,
+          "elasticNetParam": 0.0
+        },
+        {
+          "regParam": 0.01,
+          "elasticNetParam": 0.5
+        },
+        {
+          "regParam": 0.1,
+          "elasticNetParam": 0.0
+        },
+        {
+          "regParam": 0.1,
+          "elasticNetParam": 0.5
+        }
+      ],
+      "bosque_aleatorio": [
+        {
+          "numTrees": 50,
+          "maxDepth": 3
+        },
+        {
+          "numTrees": 50,
+          "maxDepth": 5
+        },
+        {
+          "numTrees": 150,
+          "maxDepth": 3
+        },
+        {
+          "numTrees": 150,
+          "maxDepth": 5
+        }
+      ],
+      "arboles_con_gradiente": [
+        {
+          "maxIter": 30,
+          "maxDepth": 2
+        },
+        {
+          "maxIter": 30,
+          "maxDepth": 3
+        },
+        {
+          "maxIter": 60,
+          "maxDepth": 2
+        },
+        {
+          "maxIter": 60,
+          "maxDepth": 3
+        }
+      ]
+    },
+    "conjuntos_de_variables": {
+      "base": 13,
+      "con_rezagos_8a12": 16
+    },
+    "configuraciones_evaluadas": 28
+  },
+  "validacion_cruzada_ordenada": [
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.1,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.5665,
+        0.7718,
+        0.6624,
+        null
+      ],
+      "auc_pr_medio": 0.6669
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.1,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.5662,
+        0.7718,
+        0.661,
+        null
+      ],
+      "auc_pr_medio": 0.6663
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.1,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.476,
+        0.7457,
+        0.7294,
+        null
+      ],
+      "auc_pr_medio": 0.6504
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.01,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.486,
+        0.7578,
+        0.6686,
+        null
+      ],
+      "auc_pr_medio": 0.6375
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.1,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.4389,
+        0.748,
+        0.7128,
+        null
+      ],
+      "auc_pr_medio": 0.6332
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.01,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.4526,
+        0.7665,
+        0.6584,
+        null
+      ],
+      "auc_pr_medio": 0.6258
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.01,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.4621,
+        0.7539,
+        0.6293,
+        null
+      ],
+      "auc_pr_medio": 0.6151
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.001,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.4823,
+        0.7593,
+        0.5908,
+        null
+      ],
+      "auc_pr_medio": 0.6108
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "base",
+      "parametros": {
+        "regParam": 0.001,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.4819,
+        0.7552,
+        0.5952,
+        null
+      ],
+      "auc_pr_medio": 0.6108
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "numTrees": 50,
+        "maxDepth": 5
+      },
+      "auc_pr_por_pliegue": [
+        0.5737,
+        0.5242,
+        0.6939,
+        null
+      ],
+      "auc_pr_medio": 0.5973
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "base",
+      "parametros": {
+        "numTrees": 150,
+        "maxDepth": 5
+      },
+      "auc_pr_por_pliegue": [
+        0.5173,
+        0.5714,
+        0.6672,
+        null
+      ],
+      "auc_pr_medio": 0.5853
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.01,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.4073,
+        0.767,
+        0.5785,
+        null
+      ],
+      "auc_pr_medio": 0.5843
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "numTrees": 50,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.5248,
+        0.5432,
+        0.6758,
+        null
+      ],
+      "auc_pr_medio": 0.5813
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.001,
+        "elasticNetParam": 0.0
+      },
+      "auc_pr_por_pliegue": [
+        0.4939,
+        0.7285,
+        0.5181,
+        null
+      ],
+      "auc_pr_medio": 0.5802
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "base",
+      "parametros": {
+        "numTrees": 50,
+        "maxDepth": 5
+      },
+      "auc_pr_por_pliegue": [
+        0.5134,
+        0.5537,
+        0.6576,
+        null
+      ],
+      "auc_pr_medio": 0.5749
+    },
+    {
+      "familia": "regresion_logistica",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "regParam": 0.001,
+        "elasticNetParam": 0.5
+      },
+      "auc_pr_por_pliegue": [
+        0.4883,
+        0.7018,
+        0.5187,
+        null
+      ],
+      "auc_pr_medio": 0.5696
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "base",
+      "parametros": {
+        "maxIter": 30,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.5029,
+        0.5635,
+        0.6366,
+        null
+      ],
+      "auc_pr_medio": 0.5677
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "numTrees": 150,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.5296,
+        0.5046,
+        0.6684,
+        null
+      ],
+      "auc_pr_medio": 0.5675
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "numTrees": 150,
+        "maxDepth": 5
+      },
+      "auc_pr_por_pliegue": [
+        0.5398,
+        0.5129,
+        0.6403,
+        null
+      ],
+      "auc_pr_medio": 0.5643
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "base",
+      "parametros": {
+        "maxIter": 60,
+        "maxDepth": 2
+      },
+      "auc_pr_por_pliegue": [
+        0.7134,
+        0.3879,
+        0.5827,
+        null
+      ],
+      "auc_pr_medio": 0.5613
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "base",
+      "parametros": {
+        "numTrees": 150,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.5025,
+        0.5092,
+        0.6614,
+        null
+      ],
+      "auc_pr_medio": 0.5577
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "base",
+      "parametros": {
+        "maxIter": 60,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.5029,
+        0.5404,
+        0.6178,
+        null
+      ],
+      "auc_pr_medio": 0.5537
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "base",
+      "parametros": {
+        "maxIter": 30,
+        "maxDepth": 2
+      },
+      "auc_pr_por_pliegue": [
+        0.7134,
+        0.3456,
+        0.598,
+        null
+      ],
+      "auc_pr_medio": 0.5523
+    },
+    {
+      "familia": "bosque_aleatorio",
+      "variables": "base",
+      "parametros": {
+        "numTrees": 50,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.4932,
+        0.4908,
+        0.6393,
+        null
+      ],
+      "auc_pr_medio": 0.5411
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "maxIter": 60,
+        "maxDepth": 2
+      },
+      "auc_pr_por_pliegue": [
+        0.4894,
+        0.4721,
+        0.6495,
+        null
+      ],
+      "auc_pr_medio": 0.537
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "maxIter": 30,
+        "maxDepth": 2
+      },
+      "auc_pr_por_pliegue": [
+        0.4889,
+        0.4474,
+        0.6559,
+        null
+      ],
+      "auc_pr_medio": 0.5307
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "maxIter": 60,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.131,
+        0.5185,
+        0.7106,
+        null
+      ],
+      "auc_pr_medio": 0.4534
+    },
+    {
+      "familia": "arboles_con_gradiente",
+      "variables": "con_rezagos_8a12",
+      "parametros": {
+        "maxIter": 30,
+        "maxDepth": 3
+      },
+      "auc_pr_por_pliegue": [
+        0.131,
+        0.383,
+        0.7235,
+        null
+      ],
+      "auc_pr_medio": 0.4125
+    }
+  ],
+  "seleccion": {
+    "familia": "regresion_logistica",
+    "variables": "base",
+    "parametros": {
+      "regParam": 0.1,
+      "elasticNetParam": 0.5
+    },
+    "auc_pr_cv": 0.6669,
+    "umbral_elegido": 0.3
+  },
+  "barrido_de_umbrales_cv": [
+    {
+      "umbral": 0.05,
+      "precision": 0.109,
+      "sensibilidad": 1.0
+    },
+    {
+      "umbral": 0.1,
+      "precision": 0.115,
+      "sensibilidad": 1.0
+    },
+    {
+      "umbral": 0.15,
+      "precision": 0.167,
+      "sensibilidad": 1.0
+    },
+    {
+      "umbral": 0.2,
+      "precision": 0.214,
+      "sensibilidad": 1.0
+    },
+    {
+      "umbral": 0.25,
+      "precision": 0.242,
+      "sensibilidad": 0.941
+    },
+    {
+      "umbral": 0.3,
+      "precision": 0.308,
+      "sensibilidad": 0.941
+    },
+    {
+      "umbral": 0.35,
+      "precision": 0.375,
+      "sensibilidad": 0.882
+    },
+    {
+      "umbral": 0.4,
+      "precision": 0.43,
+      "sensibilidad": 0.843
+    },
+    {
+      "umbral": 0.45,
+      "precision": 0.506,
+      "sensibilidad": 0.824
+    },
+    {
+      "umbral": 0.5,
+      "precision": 0.494,
+      "sensibilidad": 0.745
+    },
+    {
+      "umbral": 0.55,
+      "precision": 0.536,
+      "sensibilidad": 0.725
+    },
+    {
+      "umbral": 0.6,
+      "precision": 0.587,
+      "sensibilidad": 0.725
+    },
+    {
+      "umbral": 0.65,
+      "precision": 0.64,
+      "sensibilidad": 0.627
+    },
+    {
+      "umbral": 0.7,
+      "precision": 0.667,
+      "sensibilidad": 0.549
+    },
+    {
+      "umbral": 0.75,
+      "precision": 0.633,
+      "sensibilidad": 0.373
+    },
+    {
+      "umbral": 0.8,
+      "precision": 0.889,
+      "sensibilidad": 0.314
+    },
+    {
+      "umbral": 0.85,
+      "precision": 0.923,
+      "sensibilidad": 0.235
+    },
+    {
+      "umbral": 0.9,
+      "precision": 1.0,
+      "sensibilidad": 0.137
+    },
+    {
+      "umbral": 0.95,
+      "precision": 1.0,
+      "sensibilidad": 0.02
+    }
+  ],
+  "prueba": {
+    "filas_prueba": 517,
+    "positivos_prueba": 163,
+    "modelo_definitivo_umbral_0_5": {
+      "VP": 149,
+      "FP": 29,
+      "FN": 14,
+      "VN": 325,
+      "precision": 0.837,
+      "sensibilidad": 0.914,
+      "f1": 0.874,
+      "exactitud": 0.917,
+      "areaUnderPR": 0.97,
+      "areaUnderROC": 0.983
+    },
+    "modelo_definitivo_umbral_elegido": {
+      "umbral": 0.3,
+      "VP": 163,
+      "FP": 119,
+      "FN": 0,
+      "VN": 235,
+      "precision": 0.578,
+      "sensibilidad": 1.0,
+      "f1": 0.733,
+      "exactitud": 0.77,
+      "areaUnderPR": 0.97,
+      "areaUnderROC": 0.983
+    },
+    "modelo_base_regresion_logistica": {
+      "VP": 152,
+      "FP": 53,
+      "FN": 11,
+      "VN": 301,
+      "precision": 0.741,
+      "sensibilidad": 0.933,
+      "f1": 0.826,
+      "exactitud": 0.876,
+      "areaUnderPR": 0.944,
+      "areaUnderROC": 0.969
+    },
+    "regla_actual_persistencia": {
+      "VP": 134,
+      "FP": 5,
+      "FN": 29,
+      "VN": 349,
+      "precision": 0.964,
+      "sensibilidad": 0.822,
+      "f1": 0.887,
+      "exactitud": 0.934,
+      "areaUnderPR": 0.978,
+      "areaUnderROC": 0.986
+    },
+    "otras_familias_mejor_configuracion": {
+      "bosque_aleatorio": {
+        "variables": "con_rezagos_8a12",
+        "parametros": {
+          "numTrees": 50,
+          "maxDepth": 5
+        },
+        "auc_pr_cv": 0.5973,
+        "prueba": {
+          "VP": 147,
+          "FP": 14,
+          "FN": 16,
+          "VN": 340,
+          "precision": 0.913,
+          "sensibilidad": 0.902,
+          "f1": 0.907,
+          "exactitud": 0.942,
+          "areaUnderPR": 0.963,
+          "areaUnderROC": 0.977
+        }
+      },
+      "arboles_con_gradiente": {
+        "variables": "base",
+        "parametros": {
+          "maxIter": 30,
+          "maxDepth": 3
+        },
+        "auc_pr_cv": 0.5677,
+        "prueba": {
+          "VP": 120,
+          "FP": 28,
+          "FN": 43,
+          "VN": 326,
+          "precision": 0.811,
+          "sensibilidad": 0.736,
+          "f1": 0.772,
+          "exactitud": 0.863,
+          "areaUnderPR": 0.892,
+          "areaUnderROC": 0.92
+        }
+      }
+    }
+  },
+  "anticipacion_modelo_definitivo_umbral_elegido": [
+    {
+      "inicio_brote": "SE10-2015",
+      "primera_alerta": "SE05-2015",
+      "semanas_de_anticipacion": 5
+    },
+    {
+      "inicio_brote": "SE08-2016",
+      "primera_alerta": "SE49-2015",
+      "semanas_de_anticipacion": 11
+    },
+    {
+      "inicio_brote": "SE09-2017",
+      "primera_alerta": "SE02-2017",
+      "semanas_de_anticipacion": 7
+    },
+    {
+      "inicio_brote": "SE09-2023",
+      "primera_alerta": "SE02-2023",
+      "semanas_de_anticipacion": 7
+    }
+  ],
+  "anticipacion_modelo_base": [
+    {
+      "inicio_brote": "SE10-2015",
+      "primera_alerta": "SE06-2015",
+      "semanas_de_anticipacion": 4
+    },
+    {
+      "inicio_brote": "SE08-2016",
+      "primera_alerta": "SE51-2015",
+      "semanas_de_anticipacion": 9
+    },
+    {
+      "inicio_brote": "SE09-2017",
+      "primera_alerta": "SE03-2017",
+      "semanas_de_anticipacion": 6
+    },
+    {
+      "inicio_brote": "SE09-2023",
+      "primera_alerta": "SE07-2023",
+      "semanas_de_anticipacion": 2
+    }
+  ],
+  "anticipacion_regla": [
+    {
+      "inicio_brote": "SE10-2015",
+      "primera_alerta": "SE10-2015",
+      "semanas_de_anticipacion": 0
+    },
+    {
+      "inicio_brote": "SE08-2016",
+      "primera_alerta": "SE08-2016",
+      "semanas_de_anticipacion": 0
+    },
+    {
+      "inicio_brote": "SE09-2017",
+      "primera_alerta": "SE09-2017",
+      "semanas_de_anticipacion": 0
+    },
+    {
+      "inicio_brote": "SE09-2023",
+      "primera_alerta": "SE09-2023",
+      "semanas_de_anticipacion": 0
+    }
+  ],
+  "importancia_de_variables": [
+    [
+      "log_casos",
+      0.45
+    ],
+    [
+      "temp_media_c_4s",
+      0.291
+    ],
+    [
+      "sem_sin",
+      0.288
+    ],
+    [
+      "log_casos_l1",
+      0.234
+    ],
+    [
+      "temp_media_c_5a8s",
+      0.193
+    ],
+    [
+      "variacion_1s",
+      0.084
+    ],
+    [
+      "log_casos_l2",
+      0.079
+    ],
+    [
+      "precipitacion_mm_5a8s",
+      0.05
+    ],
+    [
+      "log_casos_l3",
+      0.0
+    ],
+    [
+      "sem_cos",
+      0.0
+    ],
+    [
+      "humedad_rel_pct_4s",
+      0.0
+    ],
+    [
+      "humedad_rel_pct_5a8s",
+      0.0
+    ],
+    [
+      "precipitacion_mm_4s",
+      0.0
+    ]
+  ],
+  "probabilidad_2023_se1_se12": [
+    {
+      "semana": 1,
+      "casos": 1,
+      "prob": 0.289
+    },
+    {
+      "semana": 2,
+      "casos": 1,
+      "prob": 0.308
+    },
+    {
+      "semana": 3,
+      "casos": 0,
+      "prob": 0.261
+    },
+    {
+      "semana": 4,
+      "casos": 1,
+      "prob": 0.358
+    },
+    {
+      "semana": 5,
+      "casos": 1,
+      "prob": 0.371
+    },
+    {
+      "semana": 6,
+      "casos": 0,
+      "prob": 0.323
+    },
+    {
+      "semana": 7,
+      "casos": 2,
+      "prob": 0.496
+    },
+    {
+      "semana": 8,
+      "casos": 5,
+      "prob": 0.615
+    },
+    {
+      "semana": 9,
+      "casos": 24,
+      "prob": 0.807
+    },
+    {
+      "semana": 10,
+      "casos": 14,
+      "prob": 0.795
+    },
+    {
+      "semana": 11,
+      "casos": 17,
+      "prob": 0.851
+    },
+    {
+      "semana": 12,
+      "casos": 21,
+      "prob": 0.88
+    }
+  ],
+  "segundos": 458.9
+}
