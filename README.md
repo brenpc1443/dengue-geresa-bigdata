@@ -75,7 +75,7 @@ FUENTES_DIR=muestra DATALAKE_URI=file:///tmp/datalake_muestra ./run_pipeline.sh 
 ## Ejecución
 
 ```bash
-./run_pipeline.sh            # etapas 1 a 9
+./run_pipeline.sh            # etapas 1 a 10 (la 10 es el modelo definitivo)
 ./run_pipeline.sh 2 5        # solo algunas etapas
 ```
 

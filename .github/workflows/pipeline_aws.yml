@@ -21,9 +21,13 @@ on:
         type: boolean
         default: true
       subir_muestra:
-        description: "Si raw/ está vacío, subir muestra/ del repositorio (prueba de humo)"
+        description: "Si raw/ está vacío, subir muestra/ del repositorio en vez de descargar las fuentes (prueba de humo)"
         type: boolean
         default: false
+      publicar:
+        description: "Al terminar: construir el esquema estrella, regenerar la foto del tablero y abrir un PR con los resultados"
+        type: boolean
+        default: true
       vence:
         description: "Fecha en que se destruye todo (AAAA-MM-DD, va como etiqueta)"
         type: string
@@ -31,7 +35,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # necesario para OIDC
 
 concurrency:
   group: pipeline-aws
@@ -65,7 +68,7 @@ jobs:
           terraform -chdir=infra/base test
           terraform -chdir=infra/computo test
       - name: El código Python compila
-        run: python3 -m py_compile src/*.py
+        run: python3 -m py_compile src/*.py dw/*.py tablero/graficos.py tablero/exportar_html.py
       - name: Los scripts de shell tienen sintaxis válida
         run: |
           bash -n infra/emr/bootstrap.sh
@@ -76,12 +79,17 @@ jobs:
     needs: validar
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    permissions:
+      contents: write # empujar la rama con los resultados
+      pull-requests: write # abrir el PR
+      id-token: write # necesario para OIDC
     env:
       VENCE: ${{ inputs.vence }}
       ETAPAS: ${{ inputs.etapas }}
       N_CORE: ${{ inputs.n_core }}
       USAR_SPOT: ${{ inputs.usar_spot }}
       SUBIR_MUESTRA: ${{ inputs.subir_muestra }}
+      PUBLICAR: ${{ inputs.publicar }}
       TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
     steps:
       - uses: actions/checkout@v4
@@ -118,16 +126,22 @@ jobs:
           aws s3 sync src "s3://$TF_VAR_bucket/code/src" --delete --only-show-errors
           aws s3 cp infra/emr/bootstrap.sh "s3://$TF_VAR_bucket/code/bootstrap.sh" --only-show-errors
 
-      - name: Comprobar (o subir) las fuentes en raw/
+      # Etapa 0 y 1: si raw/ ya tiene las fuentes no se toca (reingestar con otra fecha duplicaría los casos en la etapa 2,
+      # que lee todas las carpetas fecha_obtencion=*). Si está vacío, descarga de las fuentes oficiales y sube a raw/.
+      - name: Etapas 0 y 1 - descargar las fuentes y subirlas a raw/ (solo si raw/ está vacío)
         run: |
           if [ -z "$(aws s3 ls "s3://$TF_VAR_bucket/raw/dengue/" | head -1)" ]; then
+            python3 -m pip install --quiet "pyspark==3.5.8" boto3
             if [ "$SUBIR_MUESTRA" = "true" ]; then
-              python3 -m pip install --quiet "pyspark==3.5.8" boto3
-              DATALAKE_URI="s3://$TF_VAR_bucket" FUENTES_DIR="$GITHUB_WORKSPACE/muestra" python3 src/01_ingesta.py
+              export FUENTES_DIR="$GITHUB_WORKSPACE/muestra"
             else
-              echo "::error::raw/ está vacío. Suba las fuentes con DATALAKE_URI=s3://$TF_VAR_bucket python src/01_ingesta.py desde la laptop, o marque subir_muestra."
-              exit 1
+              export FUENTES_DIR="$RUNNER_TEMP/fuentes"
+              python3 src/00_descarga.py
+              export FECHA_OBTENCION="$(date -u +%F)"
             fi
+            DATALAKE_URI="s3://$TF_VAR_bucket" python3 src/01_ingesta.py
+          else
+            echo "raw/ ya tiene datos: se conservan (no se vuelve a descargar)."
           fi
 
       - name: Capa cómputo (clúster EMR)
@@ -143,6 +157,13 @@ jobs:
       - name: Etapas en EMR
         run: bash infra/emr/ejecutar_etapas.sh "$CLUSTER_ID" "$TF_VAR_bucket" "$ETAPAS" "$CORRIDA"
 
+      # Con el clúster ya sin trabajo: el esquema estrella se arma con Athena (no necesita EMR)
+      - name: Etapa 11 - esquema estrella en Athena y sus validaciones
+        if: env.PUBLICAR == 'true'
+        run: |
+          python3 -m pip install --quiet boto3
+          python3 dw/construir_estrella.py "$TF_VAR_bucket" 2>&1 | tee estrella.log
+
       - name: Bajar resultados y logs
         if: always() && steps.computo.outcome == 'success'
         run: aws s3 cp --recursive "s3://$TF_VAR_bucket/resultados/$CORRIDA/" resultados_corrida/ --only-show-errors
@@ -154,6 +175,29 @@ jobs:
           name: resultados-${{ env.CORRIDA }}
           path: resultados_corrida/
           if-no-files-found: warn
+
+      - name: Etapa 12 - regenerar la foto del tablero y abrir un PR con los resultados
+        if: env.PUBLICAR == 'true' && steps.computo.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install --quiet boto3 pandas altair
+          python3 tablero/exportar_html.py
+          DIR="resultados/aws_${CORRIDA}"
+          mkdir -p "$DIR"
+          cp -r resultados_corrida/. "$DIR/"
+          cp estrella.log "$DIR/estrella.log" 2>/dev/null || true
+          # el repositorio es público: no se publica el id de la cuenta
+          CUENTA="$(aws sts get-caller-identity --query Account --output text)"
+          grep -rIl "$CUENTA" "$DIR" docs | xargs -r sed -i "s/$CUENTA/<id-cuenta>/g"
+          RAMA="resultados-aws-${CORRIDA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$RAMA"
+          git add "$DIR" docs/index.html
+          git commit -m "Resultados de la corrida ${CORRIDA} (etapas ${ETAPAS}, ${N_CORE} nodos core) y foto del tablero"
+          git push origin "$RAMA"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$RAMA"             --title "Resultados de la corrida ${CORRIDA}"             --body "Generado por el flujo Pipeline AWS: resultados y logs de las etapas ${ETAPAS}, validaciones del esquema estrella y foto del tablero (docs/index.html). El id de la cuenta de AWS se reemplazó por <id-cuenta>."             || echo "::warning::No se pudo abrir el PR (¿está desactivado Settings > Actions > Allow GitHub Actions to create pull requests?). La rama $RAMA ya está en GitHub: ábralo a mano."
 
       # SIEMPRE: aunque fallen los pasos anteriores, el clúster se destruye (es lo único caro)
       - name: Destruir el clúster EMR

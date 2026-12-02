@@ -20,9 +20,14 @@ Terraform en tres capas, un pipeline de GitHub Actions que crea el clúster, cor
    **El rol solo se puede asumir desde la rama `main`** (variable `ramas_permitidas`): hay que integrar esta rama en `main` o añadirla.
    **Una sola vez por cuenta nueva:** crear el rol de servicio de Spot, que AWS solo genera al lanzar Spot por primera vez y sin él el clúster falla con `VALIDATION_ERROR`:
    `aws iam create-service-linked-role --aws-service-name spot.amazonaws.com`
-3. **Primera corrida (prueba de humo).** Actions → *Pipeline AWS* → `etapas: 2 3 4 5 6 8`, `n_core: 1`, `subir_muestra: true`. Crea `base`, sube `muestra/` si `raw/` está vacío, crea el clúster, corre y destruye.
+3. **Primera corrida (prueba de humo).** Actions → *Pipeline AWS* → `etapas: 2 3 4 5 6 8`, `n_core: 1`, `subir_muestra: true`, `publicar: false`. Crea `base`, sube `muestra/` si `raw/` está vacío, crea el clúster, corre y destruye.
    La etapa 9 necesita los datos completos (el clima de la muestra empieza en 2023 y el modelo entrena con 2000–2014).
-4. **Corrida completa.** Subir las fuentes reales a `raw/` desde la laptop (`DATALAKE_URI=s3://<bucket> python src/01_ingesta.py` con las credenciales de su usuario IAM) y lanzar el workflow con `n_core: 2`; la prueba ×100 con `n_core: 4`.
+4. **Corrida completa, de punta a punta y sin intervención.** Lanzar *Pipeline AWS* con `n_core: 2` (y `publicar: true`, el valor por defecto). El flujo hace todo solo:
+   0-1. si `raw/` está vacío, descarga las fuentes oficiales (`src/00_descarga.py`) y las sube con la fecha real (`src/01_ingesta.py`); si ya hay datos, no los toca;
+   2-10. crea el clúster EMR, corre las etapas 2 a 10 como pasos y lo destruye siempre;
+   11. construye y valida el esquema estrella con Athena (`dw/construir_estrella.py`);
+   12. regenera la foto del tablero (`docs/index.html`), copia resultados y logs a `resultados/aws_<corrida>/` y abre un PR con todo (el id de la cuenta se reemplaza por `<id-cuenta>`).
+   Para abrir el PR hace falta activar *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*; si no, la rama queda empujada y el flujo avisa. La prueba ×100 con 4 nodos se lanza con `n_core: 4` y `etapas: 7`, `publicar: false`.
 5. **Tablero y consultas.** Athena (grupo de trabajo `dengue`, base `dengue`) sobre `curated/`. Hay un límite de 1 GiB escaneado por consulta.
 6. **Desmontaje (día 14).** Copiar antes los resultados (`s3://<bucket>/resultados/` y los artefactos del workflow). Después, Actions → *Desmontar AWS* y `terraform destroy` de `infra/bootstrap` a mano. Lista completa en `Infraestructura_AWS.md`.
 
