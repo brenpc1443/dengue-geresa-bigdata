@@ -1,0 +1,10 @@
+Resultados de las corridas en Amazon EMR (us-east-1), 01-02/12/2026.
+Copiados del prefijo resultados/ del bucket del lago antes de desmontar la infraestructura.
+
+corrida_A_2_nodos/       etapas 2-6, 8 y 9 con los datos reales (1 primario + 2 core Spot, m5.xlarge)
+escalabilidad_1_nodo/    etapa 7 (x1, x10, x50, x100) con 1 nodo core
+escalabilidad_4_nodos/   etapa 7 con 4 nodos core
+
+Los resultados de calidad, integracion, EDA y modelo base de la corrida A coinciden con los de resultados/ (corrida local del 11/10/2026).
+Los tiempos de la etapa 7 en EMR no son comparables con los de la corrida local (otro hardware, S3 en lugar de disco).
+Nota: el id de la cuenta de AWS se reemplazó por <id-cuenta> en los registros (el repositorio es público).
