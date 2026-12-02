@@ -14,3 +14,13 @@ spark-warehouse/
 metastore_db/
 derby.log
 .ipynb_checkpoints/
+
+# Terraform: el estado y las variables locales NUNCA van al repo (es público)
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+*.tfvars
+!ejemplo.tfvars
+crash.log
+*.tfplan
