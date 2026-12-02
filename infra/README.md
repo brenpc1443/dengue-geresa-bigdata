@@ -29,7 +29,7 @@ Terraform en tres capas, un pipeline de GitHub Actions que crea el clúster, cor
    12. regenera la foto del tablero (`docs/index.html`), copia resultados y logs a `resultados/aws_<corrida>/` y abre un PR con todo (el id de la cuenta se reemplaza por `<id-cuenta>`).
    Para abrir el PR hace falta activar *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*; si no, la rama queda empujada y el flujo avisa. La prueba ×100 con 4 nodos se lanza con `n_core: 4` y `etapas: 7`, `publicar: false`.
 5. **Tablero y consultas.** Athena (grupo de trabajo `dengue`, base `dengue`) sobre `curated/`. Hay un límite de 1 GiB escaneado por consulta.
-6. **Desmontaje (día 14).** Copiar antes los resultados (`s3://<bucket>/resultados/` y los artefactos del workflow). Después, Actions → *Desmontar AWS* y `terraform destroy` de `infra/bootstrap` a mano. Lista completa en `Infraestructura_AWS.md`.
+6. **Desmontaje (día 14).** Copiar antes los resultados (`s3://<bucket>/resultados/` y los artefactos del workflow). Después, Actions → *Desmontar AWS*, o bien escribir `DESTRUIR` en la entrada `desmontar` de *Pipeline AWS* (etapa 13: corre sola al final, solo si todo terminó bien y con `publicar` activo). Quedan a mano, porque ningún flujo puede borrar su propia identidad ni su estado: `terraform destroy` de `infra/bootstrap` y borrar la clave de acceso del usuario IAM `dengue-despliegue`. Lista completa en `Infraestructura_AWS.md`.
 
 Protecciones contra el gasto: el clúster se apaga solo tras 30 minutos sin pasos, el workflow lo destruye siempre (`if: always()`) y comprueba que no queden clústeres activos, y el tope mensual de US$ 15 avisa por correo al 50 %, 80 % y 100 %. Un clúster olvidado cuesta ≈ US$ 12 por día.
 

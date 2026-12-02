@@ -3,12 +3,25 @@ name: Desmontar AWS (borra todo)
 # Desmontaje final de las 2 semanas. Copie ANTES los resultados (resultados/ en S3 y los artefactos de los workflows):
 # al borrar el bucket no se recupera nada. La capa bootstrap (estado, presupuesto, OIDC) se destruye aparte, a mano.
 
+# También lo invoca el flujo «Pipeline AWS» cuando se escribe DESTRUIR en su entrada «desmontar» (etapa 13),
+# solo después de que las etapas anteriores terminaron bien y la rama con los resultados ya está en GitHub.
+
 on:
   workflow_dispatch:
     inputs:
       confirmacion:
         description: 'Escriba DESTRUIR para continuar'
         type: string
+        required: true
+  workflow_call:
+    inputs:
+      confirmacion:
+        type: string
+        required: true
+    secrets:
+      AWS_ROLE_ARN:
+        required: true
+      TF_STATE_BUCKET:
         required: true
 
 permissions:

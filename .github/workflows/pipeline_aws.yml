@@ -32,6 +32,10 @@ on:
         description: "Fecha en que se destruye todo (AAAA-MM-DD, va como etiqueta)"
         type: string
         required: true
+      desmontar:
+        description: "Etapa 13 (irreversible): escriba DESTRUIR para borrar al final el cómputo, el bucket del data lake y el catálogo. Exige «publicar» y que todo lo anterior haya terminado bien. Vacío = no desmontar"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -216,3 +220,15 @@ jobs:
             exit 1
           fi
           echo "Sin clústeres activos."
+
+  desmontar:
+    name: Etapa 13 - desmontar AWS (solo si se pidió)
+    needs: correr
+    if: inputs.desmontar == 'DESTRUIR' && inputs.publicar && needs.correr.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/desmontar_aws.yml
+    with:
+      confirmacion: ${{ inputs.desmontar }}
+    secrets: inherit
