@@ -43,6 +43,9 @@ jobs:
         with:
           tflint_version: v0.66.0
       - name: tflint
+        env:
+          # sin token, la descarga del plugin choca con el límite de la API de GitHub
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           tflint --init
           tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl"
