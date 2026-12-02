@@ -4,7 +4,8 @@ Copia cada fuente sin modificarla a
     raw/<fuente>/fecha_obtencion=AAAA-MM-DD/<archivo>
 y deja un manifiesto con el tamaño y el hash SHA-256 de cada archivo, que es lo
 que se cita en la ficha de procedencia (sección 3.1). Si DATALAKE_URI apunta a
-HDFS, la copia se hace con `hdfs dfs -put`.
+HDFS, la copia se hace con `hdfs dfs -put`; si apunta a S3 (s3:// o s3a://), con boto3
+(credenciales de AWS CLI o variables de entorno; AWS_ENDPOINT_URL permite apuntar a un AWS simulado).
 """
 import hashlib
 import shutil
@@ -31,8 +32,27 @@ def sha256(p):
     return h.hexdigest()
 
 
+def subir_s3(origen, destino_uri):
+    """Sube un archivo a S3 si no existe ya con el mismo tamaño (la ingesta se puede repetir)."""
+    import boto3
+    from botocore.exceptions import ClientError
+
+    u = urlparse(destino_uri)
+    bucket, clave = u.netloc, u.path.lstrip("/")
+    s3 = boto3.client("s3")
+    try:
+        if s3.head_object(Bucket=bucket, Key=clave)["ContentLength"] == origen.stat().st_size:
+            return
+    except ClientError as e:
+        if e.response["Error"]["Code"] not in ("404", "NoSuchKey", "NotFound"):
+            raise
+    s3.upload_file(str(origen), bucket, clave)
+
+
 def copiar(origen, destino_uri):
-    if destino_uri.startswith("file:"):
+    if destino_uri.startswith(("s3://", "s3a://")):
+        subir_s3(origen, destino_uri)
+    elif destino_uri.startswith("file:"):
         destino = Path(url2pathname(urlparse(destino_uri).path))
         destino.parent.mkdir(parents=True, exist_ok=True)
         if not destino.exists() or destino.stat().st_size != origen.stat().st_size:

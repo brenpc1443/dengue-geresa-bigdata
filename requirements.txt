@@ -1,6 +1,7 @@
-pyspark==3.5.1
+pyspark==3.5.8
 pypdf>=4.0
 pandas>=2.0
 pyarrow>=14.0
 matplotlib>=3.7
 numpy>=1.24
+boto3>=1.35   # etapa 1: subida a S3 desde la laptop o el workflow (en EMR no hace falta)
