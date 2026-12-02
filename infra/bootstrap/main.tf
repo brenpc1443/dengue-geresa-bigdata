@@ -249,6 +249,8 @@ data "aws_iam_policy_document" "permisos_github" {
       "arn:aws:glue:${var.region}:${local.cuenta}:catalog",
       "arn:aws:glue:${var.region}:${local.cuenta}:database/dengue*",
       "arn:aws:glue:${var.region}:${local.cuenta}:table/dengue*/*",
+      # glue:DeleteDatabase también comprueba las funciones definidas por el usuario de la base
+      "arn:aws:glue:${var.region}:${local.cuenta}:userDefinedFunction/dengue*/*",
     ]
   }
   statement {

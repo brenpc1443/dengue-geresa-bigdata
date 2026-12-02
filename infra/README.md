@@ -54,7 +54,7 @@ Para el análisis de seguridad hay omisiones documentadas con su motivo en `.che
 | Etapas 2 a 10 en EMR con los datos completos; resultados iguales a los del 11/10 | **Probado en AWS real** |
 | Esquema estrella, foto del tablero y PR de resultados dentro del flujo (etapas 11 y 12) | **Probado en AWS real** (corrida final del 02/12); el PR se abrió a mano porque Actions no tenía permiso |
 | Descarga de las fuentes dentro del flujo (etapas 0 y 1) | **Probado solo en local**: en AWS `raw/` ya tenía datos |
-| Desmontaje (etapa 13 y *Desmontar AWS*) | **No ejecutado** todavía en AWS real |
+| Desmontaje (*Desmontar AWS*, etapa 13) | **Ejecutado en AWS real el 02/12/2026.** Falló dos veces por causas ya corregidas: los grupos de seguridad que EMR crea por su cuenta impedían borrar la VPC, y al rol de GitHub le faltaba el permiso `userDefinedFunction` de Glue. La etapa 13 como paso del pipeline no se ejercitó |
 | AWS Budgets | Aplicado en AWS real; en simulador solo con proveedor simulado (moto no lo implementa) |
 
 ## Cambios al código del pipeline (frente al 11/10)

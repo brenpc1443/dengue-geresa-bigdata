@@ -67,6 +67,24 @@ jobs:
           # al destruir solo importa el estado; las variables obligatorias llevan valores de relleno
           terraform -chdir=infra/computo destroy -auto-approve -var vence=2000-01-01 -var bucket=x \
             -var subnet_id=x -var rol_servicio_arn=x -var perfil_instancias_arn=x
+      # EMR crea por su cuenta los grupos de seguridad ElasticMapReduce-master y -slave dentro de la VPC; Terraform no los conoce
+      # y sin borrarlos la VPC no se puede eliminar (el destroy se queda ~20 minutos reintentando y falla).
+      - name: Borrar los grupos de seguridad que EMR crea por su cuenta
+        run: |
+          VPC=$(aws ec2 describe-vpcs --filters Name=tag:proyecto,Values=dengue-geresa --query 'Vpcs[0].VpcId' --output text)
+          if [ -z "$VPC" ] || [ "$VPC" = "None" ]; then echo "No hay VPC del proyecto."; exit 0; fi
+          IDS=$(aws ec2 describe-security-groups             --filters "Name=vpc-id,Values=$VPC" "Name=group-name,Values=ElasticMapReduce-master,ElasticMapReduce-slave"             --query 'SecurityGroups[].GroupId' --output text)
+          # varios IDs separados por espacio: la separación de palabras es intencional
+          # shellcheck disable=SC2086
+          for SG in $IDS; do
+            for DIR in ingress egress; do
+              if [ "$DIR" = ingress ]; then CAMPO=IpPermissions; else CAMPO=IpPermissionsEgress; fi
+              PERMS=$(aws ec2 describe-security-groups --group-ids "$SG" --query "SecurityGroups[0].$CAMPO" --output json)
+              if [ "$PERMS" != "[]" ]; then aws ec2 "revoke-security-group-$DIR" --group-id "$SG" --ip-permissions "$PERMS"; fi
+            done
+          done
+          # shellcheck disable=SC2086
+          for SG in $IDS; do aws ec2 delete-security-group --group-id "$SG"; done
       - name: Destruir base (vacía y borra el bucket del data lake)
         run: |
           terraform -chdir=infra/base init \
