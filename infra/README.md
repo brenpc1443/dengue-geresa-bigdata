@@ -18,6 +18,8 @@ Terraform en tres capas, un pipeline de GitHub Actions que crea el clúster, cor
    ```
    Las salidas `bucket_estado` y `rol_github_arn` se guardan como secretos del repositorio: `TF_STATE_BUCKET` y `AWS_ROLE_ARN`.
    **El rol solo se puede asumir desde la rama `main`** (variable `ramas_permitidas`): hay que integrar esta rama en `main` o añadirla.
+   **Una sola vez por cuenta nueva:** crear el rol de servicio de Spot, que AWS solo genera al lanzar Spot por primera vez y sin él el clúster falla con `VALIDATION_ERROR`:
+   `aws iam create-service-linked-role --aws-service-name spot.amazonaws.com`
 3. **Primera corrida (prueba de humo).** Actions → *Pipeline AWS* → `etapas: 2 3 4 5 6 8`, `n_core: 1`, `subir_muestra: true`. Crea `base`, sube `muestra/` si `raw/` está vacío, crea el clúster, corre y destruye.
    La etapa 9 necesita los datos completos (el clima de la muestra empieza en 2023 y el modelo entrena con 2000–2014).
 4. **Corrida completa.** Subir las fuentes reales a `raw/` desde la laptop (`DATALAKE_URI=s3://<bucket> python src/01_ingesta.py` con las credenciales de su usuario IAM) y lanzar el workflow con `n_core: 2`; la prueba ×100 con `n_core: 4`.
@@ -47,7 +49,7 @@ Para el análisis de seguridad hay omisiones documentadas con su motivo en `.che
 | Código del pipeline, etapas 1 a 8, sobre `s3a://` con PySpark 3.5.8 (muestra) | **Probado en simulador** |
 | Etapas 1 a 9 completas, datos reales, PySpark 3.5.8, disco local: resultados iguales a los del 11/10 | **Probado** (2026-12-01) |
 | AWS Budgets | Solo con proveedor simulado: moto no lo implementa |
-| Clúster EMR (`computo`): crearlo, bootstrap, Python 3.11 + pypdf, grupos de seguridad, Spot real | **NO probado.** Moto no crea clústeres. Es el mayor riesgo: la prueba de humo (≈ US$ 1.5) es la primera vez que se ejecuta |
+| Clúster EMR (`computo`): crearlo, bootstrap, Python 3.11 + pypdf, Spot real | **Probado en AWS real**: el clúster arranca y llega a estado listo (prueba de humo). Falta comprobar las etapas dentro del clúster |
 | Permisos del rol de GitHub (`bootstrap/main.tf`) | **NO probados contra AWS real.** Es probable que falte algún permiso al primer `apply`; se ajusta con el error de AccessDenied de CloudTrail |
 | Autenticación OIDC GitHub → AWS, ejecución de los workflows | **NO probado** (nunca se han ejecutado) |
 | Etapa 9 y etapa 7 con 100× sobre S3 real | **NO probadas** en S3 (la 9 y el ×100 se probaron solo en disco local) |
