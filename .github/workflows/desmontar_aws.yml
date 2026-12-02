@@ -42,7 +42,9 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Terminar cualquier clúster activo
         run: |
-          ACTIVOS=$(aws emr list-clusters --active --query 'Clusters[?starts_with(Name, `dengue-geresa`)].Id' --output text)
+          ACTIVOS=$(aws emr list-clusters --active --query "Clusters[?starts_with(Name, 'dengue-geresa')].Id" --output text)
+          # varios IDs separados por espacio: la separación de palabras es intencional
+          # shellcheck disable=SC2086
           if [ -n "$ACTIVOS" ]; then aws emr terminate-clusters --cluster-ids $ACTIVOS; fi
       - name: Destruir cómputo
         run: |

@@ -165,7 +165,7 @@ jobs:
       - name: Comprobar que no quedan clústeres activos
         if: always()
         run: |
-          ACTIVOS=$(aws emr list-clusters --active --query 'Clusters[?starts_with(Name, `dengue-geresa`)].Id' --output text)
+          ACTIVOS=$(aws emr list-clusters --active --query "Clusters[?starts_with(Name, 'dengue-geresa')].Id" --output text)
           if [ -n "$ACTIVOS" ]; then
             echo "::error::Quedan clústeres activos: $ACTIVOS. Terminarlos a mano: aws emr terminate-clusters --cluster-ids $ACTIVOS"
             exit 1
