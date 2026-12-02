@@ -137,7 +137,8 @@ jobs:
             else
               export FUENTES_DIR="$RUNNER_TEMP/fuentes"
               python3 src/00_descarga.py
-              export FECHA_OBTENCION="$(date -u +%F)"
+              FECHA_OBTENCION="$(date -u +%F)"
+              export FECHA_OBTENCION
             fi
             DATALAKE_URI="s3://$TF_VAR_bucket" python3 src/01_ingesta.py
           else
