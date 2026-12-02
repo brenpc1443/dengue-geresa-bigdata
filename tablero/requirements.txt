@@ -1,0 +1,4 @@
+streamlit>=1.65
+altair>=5.4
+boto3>=1.35
+pandas>=2.0
