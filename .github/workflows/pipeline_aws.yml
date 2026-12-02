@@ -1,0 +1,173 @@
+name: Pipeline AWS (crear, correr, destruir)
+
+# Lanzamiento MANUAL. Crea el clúster EMR, corre las etapas como pasos y DESTRUYE el clúster siempre,
+# aunque algo falle. Autenticación por OIDC: no hay claves de AWS guardadas en GitHub.
+# Secretos del repositorio: AWS_ROLE_ARN (salida rol_github_arn de infra/bootstrap) y TF_STATE_BUCKET.
+
+on:
+  workflow_dispatch:
+    inputs:
+      etapas:
+        description: "Etapas que corren en EMR (2 a 9, separadas por espacio)"
+        type: string
+        default: "2 3 4 5 6 7 8 9"
+      n_core:
+        description: "Nodos core (1 = prueba de humo, 2 = corrida, 4 = escalabilidad x100)"
+        type: choice
+        options: ["1", "2", "3", "4"]
+        default: "2"
+      usar_spot:
+        description: "Nodos core Spot (más baratos, pueden interrumpirse)"
+        type: boolean
+        default: true
+      subir_muestra:
+        description: "Si raw/ está vacío, subir muestra/ del repositorio (prueba de humo)"
+        type: boolean
+        default: false
+      vence:
+        description: "Fecha en que se destruye todo (AAAA-MM-DD, va como etiqueta)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # necesario para OIDC
+
+concurrency:
+  group: pipeline-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+
+jobs:
+  validar:
+    name: Pruebas rápidas (no gastan nada en AWS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - name: Formato y validación de Terraform
+        run: |
+          terraform fmt -check -recursive infra
+          for capa in bootstrap base computo; do
+            terraform -chdir=infra/$capa init -backend=false -input=false
+            terraform -chdir=infra/$capa validate
+          done
+      - name: Pruebas de Terraform (proveedor simulado)
+        run: |
+          terraform -chdir=infra/base test
+          terraform -chdir=infra/computo test
+      - name: El código Python compila
+        run: python3 -m py_compile src/*.py
+      - name: Los scripts de shell tienen sintaxis válida
+        run: |
+          bash -n infra/emr/bootstrap.sh
+          bash -n infra/emr/ejecutar_etapas.sh
+
+  correr:
+    name: Crear, correr y destruir
+    needs: validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      VENCE: ${{ inputs.vence }}
+      ETAPAS: ${{ inputs.etapas }}
+      N_CORE: ${{ inputs.n_core }}
+      USAR_SPOT: ${{ inputs.usar_spot }}
+      SUBIR_MUESTRA: ${{ inputs.subir_muestra }}
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 7200
+
+      - name: Identificar la corrida
+        run: echo "CORRIDA=$(date -u +%Y%m%dT%H%M%S)" >> "$GITHUB_ENV"
+
+      - name: Capa base (red, data lake, roles, Glue, Athena)
+        run: |
+          terraform -chdir=infra/base init \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=base/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/base apply -auto-approve -var "vence=$VENCE"
+          {
+            echo "TF_VAR_bucket=$(terraform -chdir=infra/base output -raw bucket)"
+            echo "TF_VAR_subnet_id=$(terraform -chdir=infra/base output -raw subnet_id)"
+            echo "TF_VAR_rol_servicio_arn=$(terraform -chdir=infra/base output -raw rol_servicio_emr_arn)"
+            echo "TF_VAR_perfil_instancias_arn=$(terraform -chdir=infra/base output -raw perfil_instancias_arn)"
+          } >> "$GITHUB_ENV"
+
+      - name: Subir el código y el script de arranque
+        run: |
+          aws s3 sync src "s3://$TF_VAR_bucket/code/src" --delete --only-show-errors
+          aws s3 cp infra/emr/bootstrap.sh "s3://$TF_VAR_bucket/code/bootstrap.sh" --only-show-errors
+
+      - name: Comprobar (o subir) las fuentes en raw/
+        run: |
+          if [ -z "$(aws s3 ls "s3://$TF_VAR_bucket/raw/dengue/" | head -1)" ]; then
+            if [ "$SUBIR_MUESTRA" = "true" ]; then
+              python3 -m pip install --quiet "pyspark==3.5.8" boto3
+              DATALAKE_URI="s3://$TF_VAR_bucket" FUENTES_DIR="$GITHUB_WORKSPACE/muestra" python3 src/01_ingesta.py
+            else
+              echo "::error::raw/ está vacío. Suba las fuentes con DATALAKE_URI=s3://$TF_VAR_bucket python src/01_ingesta.py desde la laptop, o marque subir_muestra."
+              exit 1
+            fi
+          fi
+
+      - name: Capa cómputo (clúster EMR)
+        id: computo
+        run: |
+          terraform -chdir=infra/computo init \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=computo/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/computo apply -auto-approve \
+            -var "vence=$VENCE" -var "corrida=c$CORRIDA" -var "n_core=$N_CORE" -var "usar_spot=$USAR_SPOT"
+          echo "CLUSTER_ID=$(terraform -chdir=infra/computo output -raw cluster_id)" >> "$GITHUB_ENV"
+
+      - name: Etapas en EMR
+        run: bash infra/emr/ejecutar_etapas.sh "$CLUSTER_ID" "$TF_VAR_bucket" "$ETAPAS" "$CORRIDA"
+
+      - name: Bajar resultados y logs
+        if: always() && steps.computo.outcome == 'success'
+        run: aws s3 cp --recursive "s3://$TF_VAR_bucket/resultados/$CORRIDA/" resultados_corrida/ --only-show-errors
+
+      - name: Guardar resultados como artefacto
+        if: always() && steps.computo.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-${{ env.CORRIDA }}
+          path: resultados_corrida/
+          if-no-files-found: warn
+
+      # SIEMPRE: aunque fallen los pasos anteriores, el clúster se destruye (es lo único caro)
+      - name: Destruir el clúster EMR
+        if: always() && steps.computo.outcome != 'skipped'
+        run: |
+          terraform -chdir=infra/computo destroy -auto-approve \
+            -var "vence=$VENCE" -var "corrida=c$CORRIDA" -var "n_core=$N_CORE" -var "usar_spot=$USAR_SPOT"
+
+      - name: Comprobar que no quedan clústeres activos
+        if: always()
+        run: |
+          ACTIVOS=$(aws emr list-clusters --active --query 'Clusters[?starts_with(Name, `dengue-geresa`)].Id' --output text)
+          if [ -n "$ACTIVOS" ]; then
+            echo "::error::Quedan clústeres activos: $ACTIVOS. Terminarlos a mano: aws emr terminate-clusters --cluster-ids $ACTIVOS"
+            exit 1
+          fi
+          echo "Sin clústeres activos."

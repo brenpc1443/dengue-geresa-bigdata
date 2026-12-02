@@ -1,0 +1,63 @@
+name: Validar infraestructura
+
+# Se ejecuta en cada cambio de infra/ o de los workflows. No usa credenciales de AWS ni crea nada.
+
+on:
+  push:
+    paths: ["infra/**", ".github/workflows/**", "src/**"]
+  pull_request:
+    paths: ["infra/**", ".github/workflows/**", "src/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform (${{ matrix.capa }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        capa: [bootstrap, base, computo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - name: Formato
+        run: terraform fmt -check -recursive infra/${{ matrix.capa }}
+      - name: Validar
+        run: |
+          terraform -chdir=infra/${{ matrix.capa }} init -backend=false -input=false
+          terraform -chdir=infra/${{ matrix.capa }} validate
+      - name: Pruebas con proveedor simulado
+        run: terraform -chdir=infra/${{ matrix.capa }} test
+
+  seguridad:
+    name: Análisis estático (tflint, checkov, actionlint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.66.0
+      - name: tflint
+        run: |
+          tflint --init
+          tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl"
+      - name: checkov
+        run: |
+          python3 -m pip install --quiet checkov
+          checkov -d infra --framework terraform --config-file .checkov.yaml
+      - name: actionlint
+        run: |
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint
+
+  python:
+    name: Código Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile src/*.py
