@@ -1,0 +1,13 @@
+# Análisis de seguridad de Terraform. Cada omisión lleva su motivo (proyecto de 2 semanas con presupuesto de ~US$ 9).
+framework:
+  - terraform
+quiet: true
+compact: true
+skip-check:
+  - CKV_AWS_18    # registro de acceso de S3: costo y complejidad sin valor en 2 semanas; el historial de CloudTrail ya registra las acciones
+  - CKV_AWS_21    # versionado del data lake: se omite a propósito (vaciado final lento); el estado de Terraform SÍ está versionado
+  - CKV_AWS_144   # replicación entre regiones: fuera de alcance y de presupuesto
+  - CKV_AWS_145   # cifrado con KMS propio: SSE-S3 es suficiente y KMS cobra por clave y por solicitud
+  - CKV2_AWS_61   # ciclo de vida del bucket de estado: es efímero (se destruye al final)
+  - CKV2_AWS_62   # notificaciones de eventos de S3: sin uso
+  - CKV2_AWS_6    # bloqueo de acceso público: ya está configurado (se detecta mal con force_destroy)

@@ -18,7 +18,12 @@ RESULTADOS.mkdir(exist_ok=True)
 
 # Carpeta con los archivos tal como se descargaron de las fuentes oficiales.
 # Una ruta relativa en FUENTES_DIR se toma desde la raíz del repositorio (p. ej. FUENTES_DIR=muestra).
-FUENTES = RAIZ_REPO / os.environ.get("FUENTES_DIR", RAIZ_REPO.parents[1] / "datos")
+# El valor por defecto (../../datos) solo se calcula si FUENTES_DIR no está definida: así el repo puede estar
+# en cualquier carpeta (p. ej. en la raíz de un disco) y en un clúster, donde no hay carpeta de datos.
+if "FUENTES_DIR" in os.environ:
+    FUENTES = RAIZ_REPO / os.environ["FUENTES_DIR"]
+else:
+    FUENTES = RAIZ_REPO.parents[1] / "datos" if len(RAIZ_REPO.parents) > 1 else RAIZ_REPO / "datos"
 # Sin codificar espacios (%20): Hadoop toma la ruta tal cual.
 DATALAKE_URI = os.environ.get(
     "DATALAKE_URI", "file:///" + (RAIZ_REPO.parent / "datalake").resolve().as_posix().lstrip("/")

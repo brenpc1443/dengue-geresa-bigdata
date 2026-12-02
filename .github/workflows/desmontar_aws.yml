@@ -1,0 +1,62 @@
+name: Desmontar AWS (borra todo)
+
+# Desmontaje final de las 2 semanas. Copie ANTES los resultados (resultados/ en S3 y los artefactos de los workflows):
+# al borrar el bucket no se recupera nada. La capa bootstrap (estado, presupuesto, OIDC) se destruye aparte, a mano.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: 'Escriba DESTRUIR para continuar'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+
+jobs:
+  desmontar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CONFIRMACION: ${{ inputs.confirmacion }}
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+    steps:
+      - name: Confirmar
+        run: |
+          [ "$CONFIRMACION" = "DESTRUIR" ] || { echo "::error::Confirmación incorrecta."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Terminar cualquier clúster activo
+        run: |
+          ACTIVOS=$(aws emr list-clusters --active --query "Clusters[?starts_with(Name, 'dengue-geresa')].Id" --output text)
+          # varios IDs separados por espacio: la separación de palabras es intencional
+          # shellcheck disable=SC2086
+          if [ -n "$ACTIVOS" ]; then aws emr terminate-clusters --cluster-ids $ACTIVOS; fi
+      - name: Destruir cómputo
+        run: |
+          terraform -chdir=infra/computo init \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=computo/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true"
+          # al destruir solo importa el estado; las variables obligatorias llevan valores de relleno
+          terraform -chdir=infra/computo destroy -auto-approve -var vence=2000-01-01 -var bucket=x \
+            -var subnet_id=x -var rol_servicio_arn=x -var perfil_instancias_arn=x
+      - name: Destruir base (vacía y borra el bucket del data lake)
+        run: |
+          terraform -chdir=infra/base init \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=base/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/base destroy -auto-approve -var vence=2000-01-01

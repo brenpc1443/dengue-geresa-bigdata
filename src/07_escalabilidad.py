@@ -1,8 +1,11 @@
 """Etapa 7 - Prueba de escalabilidad (sección 3.7).
 
-Para que la lectura también crezca con el volumen, la réplica se escribe en disco:
+Para que la lectura también crezca con el volumen, la réplica se escribe en el data lake
+(DATALAKE_URI/scratch/escalabilidad), no en el disco de una máquina: así la leen todos los workers
+del clúster y funciona igual con file://, hdfs:// y s3a://. La copia usa el sistema de archivos de
+Hadoop. En S3, la carpeta scratch/ tiene una regla de ciclo de vida que la borra a los 2 días.
   1. el CSV real de dengue se convierte una vez a un archivo Parquet con el mismo esquema crudo
-     (todas las columnas como texto) y se copia 100 veces -> carpeta temporal _replica/
+     (todas las columnas como texto) y se copia 100 veces -> scratch/escalabilidad/replica/
   2. el factor N lee N de esas copias (N x 1 029 421 filas) y ejecuta el pipeline de casos:
      limpieza y reglas de calidad -> conteo de validez -> agregación semanal -> join con clima
      y notas -> escritura de la tabla integrada.
@@ -13,16 +16,13 @@ La réplica es temporal: se borra al terminar, no entra al data lake ni al anál
 Uso: python 07_escalabilidad.py 1 10 50 100
 """
 import json
-import shutil
 import sys
-import tempfile
 import urllib.request
 from importlib import import_module
-from pathlib import Path
 
 from pyspark.sql import functions as F
 
-from comun import Cronometro, RESULTADOS, ESQUEMA_DENGUE_RAW, guardar_json, ruta, sesion, uri_local
+from comun import Cronometro, ESQUEMA_DENGUE_RAW, guardar_json, ruta, sesion
 
 limpieza = import_module("02_limpieza_dengue")
 integracion = import_module("05_integracion")
@@ -41,23 +41,45 @@ def metricas_ui(spark):
             "tiempo_cpu_tareas_s": round(sum(s.get("executorCpuTime", 0) for s in etapas) / 1e9, 1)}
 
 
-def preparar_replica(carpeta, copias):
+def _hadoop(spark, uri):
+    """Sistema de archivos de Hadoop que corresponde a una URI (file://, hdfs://, s3a://)."""
+    jvm = spark._jvm
+    conf = spark._jsc.hadoopConfiguration()
+    p = jvm.org.apache.hadoop.fs.Path(uri)
+    return p.getFileSystem(conf), p, jvm, conf
+
+
+def preparar_replica(base_uri, copias):
     spark = sesion("07_preparar_replica")
-    base = Path(carpeta, "base")
-    limpieza.leer_raw(spark).coalesce(1).write.mode("overwrite").parquet(uri_local(base))
-    spark.stop()
-    archivo = next(base.glob("part-*.parquet"))
-    destino = Path(carpeta, "replica")
-    destino.mkdir(exist_ok=True)
+    fs, raiz, jvm, conf = _hadoop(spark, base_uri)
+    fs.delete(raiz, True)                       # parte de cero si quedó algo de una corrida anterior
+    limpieza.leer_raw(spark).coalesce(1).write.mode("overwrite").parquet(base_uri + "/base")
+    partes = [st.getPath() for st in fs.listStatus(jvm.org.apache.hadoop.fs.Path(base_uri + "/base"))
+              if st.getPath().getName().startswith("part-") and st.getPath().getName().endswith(".parquet")]
+    origen = partes[0]
+    tamano = fs.getFileStatus(origen).getLen()
+    carpeta = jvm.org.apache.hadoop.fs.Path(base_uri + "/replica")
+    fs.mkdirs(carpeta)
+    uris = []
     for i in range(copias):
-        shutil.copyfile(archivo, destino / f"copia_{i:03d}.parquet")
-    return sorted(destino.glob("*.parquet")), archivo.stat().st_size
+        destino = jvm.org.apache.hadoop.fs.Path(carpeta, f"copia_{i:03d}.parquet")
+        jvm.org.apache.hadoop.fs.FileUtil.copy(fs, origen, fs, destino, False, conf)
+        uris.append(destino.toString())
+    spark.stop()
+    return uris, tamano
+
+
+def borrar_scratch(base_uri):
+    spark = sesion("07_limpiar_scratch")
+    fs, raiz, _, _ = _hadoop(spark, base_uri)
+    fs.delete(raiz, True)
+    spark.stop()
 
 
 def ejecutar(archivos, factor, salida):
     spark = sesion(f"07_escalabilidad_x{factor}")
     reloj = Cronometro()
-    raw = spark.read.schema(ESQUEMA_DENGUE_RAW).parquet(*[uri_local(a) for a in archivos[:factor]])
+    raw = spark.read.schema(ESQUEMA_DENGUE_RAW).parquet(*archivos[:factor])
     df, _ = limpieza.limpiar(raw)
     validos = df.filter("valido").select(*limpieza.COLUMNAS_PROCESSED)
 
@@ -80,18 +102,21 @@ def ejecutar(archivos, factor, salida):
 def main():
     factores = [int(x) for x in sys.argv[1:]] or [1, 10, 100]
     resultados = {}
-    with tempfile.TemporaryDirectory(dir=RESULTADOS.parent.parent / "datalake") as tmp:
-        archivos, bytes_copia = preparar_replica(tmp, max(factores))
+    base_uri = ruta("scratch", "escalabilidad")
+    try:
+        archivos, bytes_copia = preparar_replica(base_uri, max(factores))
         resultados["bytes_por_copia_parquet"] = bytes_copia
-        ejecutar(archivos, 1, uri_local(Path(tmp, "calentamiento")))
+        ejecutar(archivos, 1, base_uri + "/calentamiento")
         for f in factores:
-            r = ejecutar(archivos, f, uri_local(Path(tmp, f"serie_x{f}")))
+            r = ejecutar(archivos, f, f"{base_uri}/serie_x{f}")
             # control: la serie integrada debe tener exactamente N veces los casos reales
             r["control_casos_ok"] = r["casos_trujillo_en_serie"] == 70564 * f
             r["volumen_csv_equivalente_mib"] = round(108_550_394 * f / 2**20, 1)
             print(json.dumps(r, ensure_ascii=False))
             resultados[f"x{f}"] = r
             guardar_json("07_escalabilidad.json", resultados)
+    finally:
+        borrar_scratch(base_uri)                # la réplica es temporal: no queda en el lago
 
 
 if __name__ == "__main__":
