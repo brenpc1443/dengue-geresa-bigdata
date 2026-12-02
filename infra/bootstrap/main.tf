@@ -128,6 +128,12 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
+# GitHub puede emitir el sub con el nombre del repo o, si el repo tiene "identificador inmutable" activado,
+# con los ID numéricos del propietario y del repo (consulta: gh api repos/<repo>/actions/oidc/customization/sub).
+locals {
+  prefijos_sub = compact(["repo:${var.github_repo}", var.github_sub_inmutable])
+}
+
 data "aws_iam_policy_document" "confianza_github" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -144,7 +150,7 @@ data "aws_iam_policy_document" "confianza_github" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for r in var.ramas_permitidas : "repo:${var.github_repo}:ref:refs/heads/${r}"]
+      values   = flatten([for p in local.prefijos_sub : [for r in var.ramas_permitidas : "${p}:ref:refs/heads/${r}"]])
     }
   }
 }

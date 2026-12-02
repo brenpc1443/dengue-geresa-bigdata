@@ -25,6 +25,12 @@ variable "github_repo" {
   default     = "brenpc1443/dengue-geresa-bigdata"
 }
 
+variable "github_sub_inmutable" {
+  description = "Prefijo del sub de OIDC con ID numéricos (sub_claim_prefix de la API de GitHub); vacío si no aplica."
+  type        = string
+  default     = "repo:brenpc1443@117842524/dengue-geresa-bigdata@1414942824"
+}
+
 variable "ramas_permitidas" {
   description = "Ramas desde las que GitHub Actions puede asumir el rol."
   type        = list(string)

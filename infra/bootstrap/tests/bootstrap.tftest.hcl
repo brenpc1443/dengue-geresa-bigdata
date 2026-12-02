@@ -48,7 +48,7 @@ run "github_solo_desde_la_rama_main" {
   command = plan
 
   assert {
-    condition     = one([for c in data.aws_iam_policy_document.confianza_github.statement[0].condition : c.values if c.variable == "token.actions.githubusercontent.com:sub"][0]) == "repo:brenpc1443/dengue-geresa-bigdata:ref:refs/heads/main"
+    condition     = toset(one([for c in data.aws_iam_policy_document.confianza_github.statement[0].condition : [c.values] if c.variable == "token.actions.githubusercontent.com:sub"][0])) == toset(["repo:brenpc1443/dengue-geresa-bigdata:ref:refs/heads/main", "repo:brenpc1443@117842524/dengue-geresa-bigdata@1414942824:ref:refs/heads/main"])
     error_message = "El rol solo debe poder asumirse desde la rama main del repositorio del proyecto."
   }
 }
