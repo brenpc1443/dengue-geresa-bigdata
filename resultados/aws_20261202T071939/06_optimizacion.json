@@ -1,0 +1,55 @@
+{
+  "A_formato_y_particionado": {
+    "antes_csv_completo": {
+      "mediana_s": 0.994,
+      "tiempos_s": [
+        3.06,
+        1.249,
+        0.994,
+        0.896,
+        0.861
+      ]
+    },
+    "despues_parquet_particionado": {
+      "mediana_s": 1.537,
+      "tiempos_s": [
+        2.328,
+        1.614,
+        1.537,
+        1.457,
+        1.361
+      ]
+    },
+    "casos_2023_verificados": 17690,
+    "plan_fisico_despues": [
+      "+- FileScan parquet [semana#129,departamento#130,provincia#131,distrito#132,distrito_serie#133,ubigeo#134,ubigeo_prov#135,es_prov_trujillo#136,diresa#137,diagnostic#138,enfermedad#139,edad_anios#140,grupo_edad#141,sexo#142,ano#143] Batched: true, DataFilters: [isnotnull(es_prov_trujillo#136), es_prov_trujillo#136], Format: Parquet, Location: InMemoryFileIndex(1 paths)[s3://dengue-geresa-<id-cuenta>-datalake/processed/casos], PartitionFilters: [isnotnull(ano#143), (ano#143 = 2023)], PushedFilters: [IsNotNull(es_prov_trujillo), EqualTo(es_prov_trujillo,true)], ReadSchema: struct<semana:int,departamento:string,provincia:string,distrito:string,distrito_serie:string,ubig..."
+    ],
+    "mejora_veces": 0.65,
+    "reduccion_pct": -54.6
+  },
+  "B_join_integracion": {
+    "antes_sort_merge_join": {
+      "mediana_s": 3.012,
+      "tiempos_s": [
+        3.927,
+        3.012,
+        3.14,
+        2.766,
+        2.559
+      ]
+    },
+    "despues_broadcast_join": {
+      "mediana_s": 2.628,
+      "tiempos_s": [
+        3.752,
+        2.878,
+        2.628,
+        2.465,
+        2.367
+      ]
+    },
+    "mejora_veces": 1.15,
+    "reduccion_pct": 12.7
+  },
+  "segundos_totales": 117.62
+}

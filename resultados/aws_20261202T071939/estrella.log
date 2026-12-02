@@ -1,0 +1,14 @@
+creada dim_tiempo
+creada dim_distrito
+creada dim_perfil
+creada dim_clima
+creada fact_casos
+
+Validación
+   {'casos_en_hechos': '70564', 'casos_esperados': '70564'}
+   {'hechos_sin_tiempo': '0'}
+   {'hechos_sin_distrito': '0'}
+   {'hechos_sin_perfil': '0'}
+   {'hechos_sin_clima': '0'}
+   {'semanas_distinto_de_oro': '0'}
+   {'tiempos': '1304', 'distritos': '12', 'perfiles': '31', 'climas': '1304', 'hechos': '11352'}
