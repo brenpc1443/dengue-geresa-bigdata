@@ -29,8 +29,9 @@ spark-submit --master yarn --deploy-mode client --driver-memory ${MEMORIA} ${SCR
 aws s3 cp --recursive ${APP}/resultados s3://${BUCKET}/resultados/${CORRIDA}/ --only-show-errors; exit \$RC"
   PASO=$(ORDEN="$ORDEN" N="$n" python3 -c '
 import json, os
-print(json.dumps([{"Name": "etapa-" + os.environ["N"], "ActionOnFailure": "CANCEL_AND_WAIT",
-  "HadoopJarStep": {"Jar": "command-runner.jar", "Args": ["bash", "-c", os.environ["ORDEN"]]}}]))')
+# formato de `aws emr add-steps` (no el de la API, que usa HadoopJarStep)
+print(json.dumps([{"Type": "CUSTOM_JAR", "Name": "etapa-" + os.environ["N"], "ActionOnFailure": "CANCEL_AND_WAIT",
+  "Jar": "command-runner.jar", "Args": ["bash", "-c", os.environ["ORDEN"]]}]))')
   echo "=== $(date -u +%T) etapa $n: ${SCRIPT[$n]}"
   ID=$(aws emr add-steps --cluster-id "$CLUSTER" --steps "$PASO" --query 'StepIds[0]' --output text)
   # Espera propia: `aws emr wait` se rinde a los 30 min y la etapa x100 puede tardar más. Límite: 3 horas por etapa.
