@@ -44,21 +44,18 @@ Protecciones contra el gasto: el clúster se apaga solo tras 30 minutos sin paso
 Requieren Terraform 1.17.2, tflint, actionlint, y un entorno Python con `moto[server]`, `boto3`, `checkov` y `pyspark==3.5.8`. En la laptop del proyecto están en `D:\herramientas_aws`.
 Para el análisis de seguridad hay omisiones documentadas con su motivo en `.checkov.yaml` y dentro de los recursos (`checkov:skip`).
 
-## Qué se probó y qué NO (leer antes de gastar)
+## Qué se probó y qué NO
 
 | Aspecto | Estado |
 |---|---|
-| Sintaxis, validación, formato y 18 pruebas de propiedades de Terraform | **Probado** (proveedor simulado) |
-| `tflint`, `checkov` (0 fallas, 7 omisiones con motivo), `actionlint` | **Probado** |
-| `bootstrap` y `base` aplicados y destruidos de verdad contra moto (34 recursos); 9 comprobaciones de seguridad | **Probado en simulador**, no en AWS real |
-| Código del pipeline, etapas 1 a 8, sobre `s3a://` con PySpark 3.5.8 (muestra) | **Probado en simulador** |
-| Etapas 1 a 9 completas, datos reales, PySpark 3.5.8, disco local: resultados iguales a los del 11/10 | **Probado** (2026-12-01) |
-| AWS Budgets | Solo con proveedor simulado: moto no lo implementa |
-| Clúster EMR (`computo`): crearlo, bootstrap, Python 3.11 + pypdf, Spot real | **Probado en AWS real**: el clúster arranca y llega a estado listo (prueba de humo). Falta comprobar las etapas dentro del clúster |
-| Permisos del rol de GitHub (`bootstrap/main.tf`) | **NO probados contra AWS real.** Es probable que falte algún permiso al primer `apply`; se ajusta con el error de AccessDenied de CloudTrail |
-| Autenticación OIDC GitHub → AWS, ejecución de los workflows | **NO probado** (nunca se han ejecutado) |
-| Etapa 9 y etapa 7 con 100× sobre S3 real | **NO probadas** en S3 (la 9 y el ×100 se probaron solo en disco local) |
-| Rama `medallion-gcp` (Spark 4, Delta 4.2) | No se usa aquí: EMR 7.14.0 trae Spark 3.5.8 |
+| Sintaxis, validación, formato y pruebas de propiedades de Terraform; `tflint`, `checkov`, `actionlint` | **Probado** (proveedor simulado y en cada cambio, en `Validar infraestructura`) |
+| `bootstrap` y `base` contra moto (AWS simulado) | **Probado en simulador** |
+| Autenticación OIDC GitHub → AWS, permisos del rol, creación y destrucción de `base` y `computo`, clúster EMR con Spot | **Probado en AWS real** (01-02/12/2026; seis clústeres, ≈ US$ 0.75) |
+| Etapas 2 a 10 en EMR con los datos completos; resultados iguales a los del 11/10 | **Probado en AWS real** |
+| Esquema estrella, foto del tablero y PR de resultados dentro del flujo (etapas 11 y 12) | **Probado en AWS real** (corrida final del 02/12); el PR se abrió a mano porque Actions no tenía permiso |
+| Descarga de las fuentes dentro del flujo (etapas 0 y 1) | **Probado solo en local**: en AWS `raw/` ya tenía datos |
+| Desmontaje (etapa 13 y *Desmontar AWS*) | **No ejecutado** todavía en AWS real |
+| AWS Budgets | Aplicado en AWS real; en simulador solo con proveedor simulado (moto no lo implementa) |
 
 ## Cambios al código del pipeline (frente al 11/10)
 - `src/01_ingesta.py`: rama para subir a S3 con boto3 (`s3://` o `s3a://`).
